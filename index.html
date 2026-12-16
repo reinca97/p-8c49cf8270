@@ -90,13 +90,14 @@ main{flex:1 1 auto; display:grid; grid-template-columns:295px minmax(370px,1fr) 
 body.viewer #curFile{display:none}
 @media (max-width:760px){ #curFile{max-width:44vw; padding:3px 8px} #curFile span:not(.mdot){display:none} }
 #dayTabs button.on{color:#fff; background:var(--tabclr,var(--ink));}
-#dayList{flex:1; overflow-y:auto; padding:16px 20px 60px; min-height:0}
+#dayList{flex:1; overflow-y:auto; padding:16px 20px 96px; min-height:0}
 .anchor{
   display:flex; align-items:center; gap:10px; background:var(--ink); color:#fff;
   border-radius:12px; padding:10px 14px; font-size:13px; font-weight:600;
 }
 .anchor .ic{font-size:17px}
 .anchor small{opacity:.8; font-weight:400; display:block; font-size:11px; margin-top:2px}
+.anchor + .anchor{margin-top:10px}
 .anchor.hotel{background:#fff; color:var(--ink); border:1.5px dashed var(--ink)}
 .dayitems{min-height:30px; padding:2px 0}
 .seg{
@@ -181,7 +182,7 @@ body.viewer .card .draghandle{display:none}
   body.v-lib #library{display:flex}
   body.v-plan #board{display:flex}
   body.v-map #mapPane{display:block; flex:1}
-  #dayList{padding:14px 12px 40px}
+  #dayList{padding:14px 12px 90px}
   #dayTabs button{padding:9px 13px 7px}
   .card .l1 input.tm{width:96px; font-size:11.5px}
   dialog{width:92vw}
@@ -306,13 +307,22 @@ body.viewer .card .del, body.viewer .card .editnm, body.viewer .card .memobtn{di
 #toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; font-size:12.5px; padding:9px 16px; border-radius:99px; z-index:3000; opacity:0; pointer-events:none; transition:opacity .25s; max-width:90vw; text-align:center}
 #toast.on{opacity:1}
 /* ---------- 📍 지금 위치·일정 체크 ---------- */
-#nowBar{flex:0 0 auto; margin:8px 10px 6px; background:#fff; border:1.5px solid var(--ink); border-radius:12px; padding:9px 11px; box-shadow:2px 2px 0 rgba(0,0,0,.18); font-size:12.5px; line-height:1.5}
+#nowFab{position:fixed; right:16px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:2000; width:54px; height:54px; border-radius:50%; border:2px solid var(--ink); background:#fff; box-shadow:3px 3px 0 rgba(0,0,0,.2); font-size:24px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0}
+#nowFab .fdot{position:absolute; top:2px; right:2px; width:13px; height:13px; border-radius:50%; border:2px solid #fff; background:#b9b0b3}
+#nowFab.g .fdot{background:#1d7a5f} #nowFab.y .fdot{background:#c98a12} #nowFab.r .fdot{background:var(--orange); animation:fpulse 1.2s infinite}
+@keyframes fpulse{0%,100%{box-shadow:0 0 0 0 rgba(232,93,4,.6)} 50%{box-shadow:0 0 0 6px rgba(232,93,4,0)}}
+body.now-open #nowFab{background:var(--ink); color:#fff}
+#nowBar{display:none; position:fixed; right:16px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:2000; width:min(380px, calc(100vw - 32px)); max-height:62vh; overflow-y:auto}
+body.now-open #nowBar{display:block}
+#nowBar .nclose{border:none; background:transparent; font-size:16px; padding:0 2px; color:var(--ink2); flex:0 0 auto}
+@media(max-width:900px){ #nowFab{bottom:calc(72px + env(safe-area-inset-bottom))} #nowBar{bottom:calc(138px + env(safe-area-inset-bottom))} }
+#nowBar{background:#fff; border:1.5px solid var(--ink); border-radius:12px; padding:9px 11px; box-shadow:2px 2px 0 rgba(0,0,0,.18); font-size:12.5px; line-height:1.5}
 #nowBar .nrow{display:flex; align-items:flex-start; gap:8px}
 #nowBar .nmain{flex:1; min-width:0}
 #nowBar .nhead{font-weight:700; font-size:13.5px}
 #nowBar .nsub{color:var(--ink2); margin-top:2px}
 #nowBar .nsub b{color:var(--ink)}
-#nowBar .nbtns{display:flex; gap:5px; flex:0 0 auto}
+#nowBar .nbtns{display:flex; gap:5px; flex:0 0 auto; margin-top:8px; flex-wrap:wrap}
 #nowBar .nbtns button{border:1.5px solid var(--line); background:var(--paper2); border-radius:8px; font-size:11.5px; font-weight:700; padding:4px 7px; white-space:nowrap}
 #nowBar .nbtns button.on{border-color:var(--orange); color:var(--orange)}
 #nowBar.g{border-color:#1d7a5f} #nowBar.y{border-color:#c98a12} #nowBar.r{border-color:var(--orange)}
@@ -377,22 +387,6 @@ body.viewer .card .del, body.viewer .card .editnm, body.viewer .card .memobtn{di
 
   <!-- board -->
   <section id="board">
-    <div id="nowBar">
-      <div class="nrow">
-        <div class="nmain"><div class="nhead" id="nowHead">📍 지금 일정 확인</div><div class="nsub" id="nowSub"></div></div>
-        <div class="nbtns">
-          <button id="nowLocate" title="GPS로 지금 위치 확인">📍 위치</button>
-          <button id="nowIcs" title="일정마다 15분 전 알림이 울리는 캘린더 파일 받기">📅 알림</button>
-          <button id="nowSimBtn" hidden title="날짜·시각·위치를 가짜로 정해서 미리 확인">🧪</button>
-        </div>
-      </div>
-      <div id="simPanel">
-        <input type="datetime-local" id="simAt" title="후쿠오카 현지 시각">
-        <select id="simPlace" title="가짜 위치"></select>
-        <button id="simApply">적용</button><button id="simOff">테스트 끄기</button>
-        <div class="simnote">테스트 모드: 고른 시각(현지 시간)과 장소에 있다고 치고 판정해요. 이 탭을 닫으면 꺼져요.</div>
-      </div>
-    </div>
     <div id="dayTabs"></div>
     <div id="dayList"></div>
   </section>
@@ -520,6 +514,7 @@ body.viewer .card .del, body.viewer .card .editnm, body.viewer .card .memobtn{di
       <li><label><input type="checkbox">샤오미 블루투스 온습도계 2세대 (출국 전 Mi Home 연동 테스트!)</label></li>
       <li><label><input type="checkbox">작은 수건 1장 (아이스팩과 약 사이 격벽용)</label></li>
       <li><label><input type="checkbox">지퍼백 3~4장 (온도계 결로 방지 + 얼음컵 비상용 + 1L 액체류용)</label></li>
+      <li data-added="1"><label><input type="checkbox">락앤락 통 (펜 3박스 + 온도계가 같이 들어가는 크기 · 집에서 쓰던 그 방식대로 보냉백 안에 · 펜을 박스 없이 주면 불투명 파우치에 싸서 넣기)</label></li>
     </ul>
     <h4>📱 전자기기·옷·기타</h4>
     <ul class="pack">
@@ -602,6 +597,24 @@ body.viewer .card .del, body.viewer .card .editnm, body.viewer .card .memobtn{di
   <div style="font-size:11.5px; color:var(--ink2); margin-top:6px">비워 두면 저장한 시각이 제목이 돼요.</div>
   <div class="btns"><button onclick="saveDialog.close()">취소</button><button id="sOk" class="primary">저장</button></div>
 </dialog>
+<button id="nowFab" title="지금 위치·일정 체크">🧭<span class="fdot"></span></button>
+    <div id="nowBar">
+  <div class="nrow">
+    <div class="nmain"><div class="nhead" id="nowHead">📍 지금 일정 확인</div><div class="nsub" id="nowSub"></div></div>
+    <button class="nclose" id="nowClose" title="닫기">✕</button>
+  </div>
+  <div class="nbtns">
+      <button id="nowLocate" title="GPS로 지금 위치 확인">📍 위치</button>
+      <button id="nowIcs" title="일정마다 15분 전 알림이 울리는 캘린더 파일 받기">📅 알림</button>
+      <button id="nowSimBtn" hidden title="날짜·시각·위치를 가짜로 정해서 미리 확인">🧪</button>
+  </div>
+  <div id="simPanel">
+    <input type="datetime-local" id="simAt" title="후쿠오카 현지 시각">
+    <select id="simPlace" title="가짜 위치"></select>
+    <button id="simApply">적용</button><button id="simOff">테스트 끄기</button>
+    <div class="simnote">테스트 모드: 고른 시각(현지 시간)과 장소에 있다고 치고 판정해요. 이 탭을 닫으면 꺼져요.</div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -1664,7 +1677,7 @@ function doneSave(date, arr){
   try{ const s=doneStore(), all=JSON.parse(s.getItem(DONE_KEY))||{}; if(arr.length) all[date]=arr; else delete all[date]; s.setItem(DONE_KEY, JSON.stringify(all)); }catch(e){}
 }
 function setBar(cls, head, sub){
-  const bar=$('#nowBar'); bar.classList.remove('g','y','r'); if(cls) bar.classList.add(cls);
+  const bar=$('#nowBar'), fab=$('#nowFab'); [bar,fab].forEach(x=>{ x.classList.remove('g','y','r'); if(cls) x.classList.add(cls); });
   $('#nowHead').innerHTML=(sim?'<span class="simtag">🧪 테스트</span>':'')+head;
   $('#nowSub').innerHTML=sub||'';
 }
@@ -1871,6 +1884,16 @@ function downloadIcs(){
 
 $('#nowLocate').onclick=()=>locate({pan:true});
 $('#nowSimBtn').onclick=openSim;
+// 🧭 플로팅 버튼: 지금 체크 창 열고 닫기 (열림 상태는 기기에 기억)
+const NOW_OPEN_KEY='fk-now-open';
+function nowOpen(on){
+  document.body.classList.toggle('now-open', on);
+  try{ localStorage.setItem(NOW_OPEN_KEY, on?'1':'0'); }catch(e){}
+  if(on){ nowUpdate(); if(!myPos || (myPos.at && Date.now()-myPos.at>120000)) autoLocate(); }
+}
+$('#nowFab').onclick=()=>nowOpen(!document.body.classList.contains('now-open'));
+$('#nowClose').onclick=()=>nowOpen(false);
+try{ if(localStorage.getItem(NOW_OPEN_KEY)==='1') document.body.classList.add('now-open'); }catch(e){}
 if(SIM_ON) $('#nowSimBtn').hidden=false;
 $('#simApply').onclick=()=>applySim(false);
 $('#simOff').onclick=()=>applySim(true);
@@ -1904,8 +1927,12 @@ if('serviceWorker' in navigator && isSecureContext && /^https?:/.test(location.p
     body.scrollTop=0;
   });
   const boxes=[...dlg.querySelectorAll('ul.pack input[type=checkbox]')];
-  let saved=[]; try{ saved=JSON.parse(localStorage.getItem('fk-pack')||'[]'); }catch(e){}
-  boxes.forEach((b,i)=>{ b.checked=!!saved[i]; b.onchange=()=>{ try{ localStorage.setItem('fk-pack', JSON.stringify(boxes.map(x=>x.checked))); }catch(e){} }; });
+  // 체크 상태는 항목 글자로 기억 (항목을 끼워 넣어도 체크가 밀리지 않게). 예전 순서 기반 기록은 한 번 옮겨 온다.
+  const keyOf=b=>b.closest('label').textContent.trim();
+  let saved={}; try{ saved=JSON.parse(localStorage.getItem('fk-pack2')||'null')||{}; }catch(e){}
+  try{ const old=JSON.parse(localStorage.getItem('fk-pack')||'null');
+    if(Array.isArray(old)){ boxes.filter(b=>!b.closest('li').dataset.added).forEach((b,i)=>{ if(old[i]) saved[keyOf(b)]=true; }); localStorage.setItem('fk-pack2', JSON.stringify(saved)); localStorage.removeItem('fk-pack'); } }catch(e){}
+  boxes.forEach(b=>{ b.checked=!!saved[keyOf(b)]; b.onchange=()=>{ const o={}; boxes.forEach(x=>{ if(x.checked) o[keyOf(x)]=true; }); try{ localStorage.setItem('fk-pack2', JSON.stringify(o)); }catch(e){} }; });
 })();
 </script>
 </body>
