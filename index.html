@@ -304,8 +304,10 @@ body.viewer .card .del, body.viewer .card .editnm, body.viewer .card .memobtn{di
 #saveDialog{width:min(380px,92vw)}
 #saveDialog input{width:100%; box-sizing:border-box; border:1.5px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; outline:none; font-size:14px}
 #saveDialog input:focus{border-color:var(--orange)}
-#toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; font-size:12.5px; padding:9px 16px; border-radius:99px; z-index:3000; opacity:0; pointer-events:none; transition:opacity .25s; max-width:90vw; text-align:center}
-#toast.on{opacity:1}
+#toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; font-size:12.5px; padding:9px 8px 9px 16px; border-radius:18px; z-index:3000; opacity:0; pointer-events:none; transition:opacity .25s; max-width:90vw; display:flex; align-items:flex-start; gap:6px; text-align:left; word-break:break-all}
+#toast.on{opacity:1; pointer-events:auto}
+#toastMsg{flex:1; padding-top:2px}
+#toastX{flex:none; background:none; border:0; color:#fff; font-size:16px; line-height:1; width:28px; height:28px; margin:-4px 0; cursor:pointer; opacity:.8}
 /* ---------- 📍 지금 위치·일정 체크 ---------- */
 #nowFab{position:fixed; right:16px; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:2000; width:54px; height:54px; border-radius:50%; border:2px solid var(--ink); background:#fff; box-shadow:3px 3px 0 rgba(0,0,0,.2); font-size:24px; line-height:1; display:flex; align-items:center; justify-content:center; padding:0}
 #nowFab .fdot{position:absolute; top:2px; right:2px; width:13px; height:13px; border-radius:50%; border:2px solid #fff; background:#b9b0b3}
@@ -615,7 +617,7 @@ body.now-open #nowBar{display:block}
     <div class="simnote">테스트 모드: 고른 시각(현지 시간)과 장소에 있다고 치고 판정해요. 이 탭을 닫으면 꺼져요.</div>
   </div>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="toastX" type="button" aria-label="닫기">✕</button></div>
 
 <script>
 /* ============================================================
@@ -1566,7 +1568,9 @@ $('#cRefresh').onclick=cloudList;
 function fmtStamp(t){ const d=new Date(t||0); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
 const slotTitle = (name, at) => { const t=String(name||'저장본'), sfx=' · '+fmtStamp(at); return at && t.endsWith(sfx) ? t.slice(0,-sfx.length) : t; };
 function keepView(st){ st.activeDay = Math.min(state ? state.activeDay||0 : 0, (st.settings.nights||0)); if(state && state.mapMode) st.mapMode = state.mapMode; return st; }
-function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),3500); }
+// 토스트는 저절로 사라지지 않고 ✕를 누를 때까지 보인다
+function toast(t){ $('#toastMsg').textContent=t; $('#toast').classList.add('on'); }
+$('#toastX').onclick=()=>$('#toast').classList.remove('on');
 function esc(s){ return String(s??'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 const BASE_KEY='fk-base';
 let base=null, baseState=null;
@@ -1779,6 +1783,7 @@ function locate(opts={}){
   if(!isSecureContext){ geoErr='위치 기능은 https 주소에서만 돼요'; toast('⚠️ '+geoErr); nowUpdate(); return; }
   if(geoBusy){ if(opts.pan) toast('📍 위치 찾는 중이에요…'); return; } geoBusy=true;
   $('#nowLocate').textContent='📍 …';
+  const t0=Date.now();
   navigator.geolocation.getCurrentPosition(p=>{
     geoBusy=false; $('#nowLocate').textContent='📍 위치';
     myPos={lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy, at:Date.now()}; geoErr='';
@@ -1795,8 +1800,9 @@ function locate(opts={}){
     geoErr = err.code!==1 ? '위치를 못 잡았어요. 잠시 후 다시 눌러 주세요'
       : standalone ? '위치 권한이 꺼져 있어요. 홈 화면 앱은 사파리와 따로 허용해야 해요 (설정 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트 → 앱을 사용하는 동안)'
       : '위치 권한이 꺼져 있어요 (주소창 가가 → 웹 사이트 설정 → 위치 → 허용, 또는 설정 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트)';
-    if(opts.pan) toast('⚠️ '+geoErr);
-    nowUpdate();
+    // 진단 정보: 오류 코드·메시지, 요청 후 거부까지 걸린 시간(아주 짧으면 허용 창 없이 바로 거부된 것), 권한 상태, 실행 환경
+    const diag = st => { geoErr += ` [진단: 코드 ${err.code} · ${err.message||'-'} · ${Date.now()-t0}ms · 권한 ${st} · ${standalone?'홈화면앱':'사파리'} · ${opts.auto?'자동':'버튼'}]`; if(opts.pan) toast('⚠️ '+geoErr); nowUpdate(); };
+    try{ if(navigator.permissions) navigator.permissions.query({name:'geolocation'}).then(r=>diag(r.state), ()=>diag('?')); else diag('없음'); }catch(e){ diag('?'); }
   }, {enableHighAccuracy:true, timeout:15000, maximumAge:30000});
 }
 // 테스트 모드에서 고를 수 있는 위치: 실제 GPS, 공항, 숙소, 일정에 있는 장소들
