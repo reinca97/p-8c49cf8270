@@ -1836,13 +1836,10 @@ function applySim(off){
   else if(sim.place) locate({pan:true});
   else { myPos=null; showMyPos(false); autoLocate(); nowUpdate(); }
 }
-// 예전에 위치를 허용했으면 앱을 열 때 자동으로 위치 확인 (처음엔 버튼으로 직접 허용)
-async function autoLocate(){
-  if(sim && sim.place){ locate(); return; }
-  let ok=false;
-  try{ ok = localStorage.getItem(GEO_OK_KEY)==='1'; }catch(e){}
-  try{ if(!ok && navigator.permissions){ ok = (await navigator.permissions.query({name:'geolocation'})).state==='granted'; } }catch(e){}
-  if(ok) locate({auto:true});
+// 실제 위치는 📍 버튼을 누를 때만 요청한다. 앱을 열거나 화면이 다시 보일 때는 요청하지 않는다.
+// 홈 화면 앱(iOS)은 버튼을 누르지 않은 요청을 '거부'로 저장해 버릴 수 있어서다. 테스트 위치만 자동으로 적용한다.
+function autoLocate(){
+  if(sim && sim.place) locate();
 }
 
 /* ---------- 📅 캘린더 알림 파일(.ics) ---------- */
