@@ -1787,8 +1787,14 @@ function locate(opts={}){
     if(opts.pan) toast(`📍 내 위치를 찾았어요 (오차 약 ${Math.round(myPos.acc||0)}m) · 지도에 파란 점`);
   }, err=>{
     geoBusy=false; $('#nowLocate').textContent='📍 위치';
-    geoErr = err.code===1 ? '위치 권한이 꺼져 있어요 (설정 → Safari/앱 → 위치 허용)' : '위치를 못 잡았어요. 잠시 후 다시 눌러 주세요';
     if(err.code===1) try{ localStorage.removeItem(GEO_OK_KEY); }catch(e){}
+    // 앱을 열 때 자동으로 물어본 요청이 거부되면 경고 대신 버튼 안내를 보여 준다.
+    // 홈 화면 앱은 사용자가 버튼을 누르지 않은 요청을 바로 거부할 수 있어서, 버튼을 눌러야 허용 창이 뜬다.
+    if(opts.auto && err.code===1){ geoErr=''; nowUpdate(); return; }
+    const standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    geoErr = err.code!==1 ? '위치를 못 잡았어요. 잠시 후 다시 눌러 주세요'
+      : standalone ? '위치 권한이 꺼져 있어요. 홈 화면 앱은 사파리와 따로 허용해야 해요 (설정 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트 → 앱을 사용하는 동안)'
+      : '위치 권한이 꺼져 있어요 (주소창 가가 → 웹 사이트 설정 → 위치 → 허용, 또는 설정 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹 사이트)';
     if(opts.pan) toast('⚠️ '+geoErr);
     nowUpdate();
   }, {enableHighAccuracy:true, timeout:15000, maximumAge:30000});
@@ -1830,7 +1836,7 @@ async function autoLocate(){
   let ok=false;
   try{ ok = localStorage.getItem(GEO_OK_KEY)==='1'; }catch(e){}
   try{ if(!ok && navigator.permissions){ ok = (await navigator.permissions.query({name:'geolocation'})).state==='granted'; } }catch(e){}
-  if(ok) locate();
+  if(ok) locate({auto:true});
 }
 
 /* ---------- 📅 캘린더 알림 파일(.ics) ---------- */
